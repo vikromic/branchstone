@@ -192,10 +192,10 @@ function CommissionWizard({ locale }) {
               </header>
               <div className="commission-form__two-up">
                 <Field id="commission-name" label={w.stepOne.name} required error={state.errors.name ? w.errors[state.errors.name] : null}>
-                  <input ref={register("name")} id="commission-name" name="name" type="text" autoComplete="name" maxLength={draftFieldLimits.name} value={state.data.name} onChange={update} aria-invalid={Boolean(state.errors.name)} aria-describedby={state.errors.name ? "commission-name-error" : undefined} required />
+                  <input ref={register("name")} id="commission-name" name="name" type="text" autoComplete="name" enterKeyHint="next" maxLength={draftFieldLimits.name} value={state.data.name} onChange={update} aria-invalid={Boolean(state.errors.name)} aria-describedby={state.errors.name ? "commission-name-error" : undefined} required />
                 </Field>
                 <Field id="commission-email" label={w.stepOne.email} required error={state.errors.email ? w.errors[state.errors.email] : null}>
-                  <input ref={register("email")} id="commission-email" name="email" type="email" inputMode="email" autoComplete="email" maxLength={draftFieldLimits.email} value={state.data.email} onChange={update} aria-invalid={Boolean(state.errors.email)} aria-describedby={state.errors.email ? "commission-email-error" : undefined} required />
+                  <input ref={register("email")} id="commission-email" name="email" type="email" inputMode="email" autoComplete="email" autoCorrect="off" autoCapitalize="none" spellCheck={false} enterKeyHint="next" maxLength={draftFieldLimits.email} value={state.data.email} onChange={update} aria-invalid={Boolean(state.errors.email)} aria-describedby={state.errors.email ? "commission-email-error" : undefined} required />
                 </Field>
               </div>
               <p className="commission-required-note">* {w.required}</p>

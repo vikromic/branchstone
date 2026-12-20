@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import { cleanup, render, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { stubInertMatchMedia } from "../support/dom.js";
@@ -42,12 +44,18 @@ describe("professional editorial routes", () => {
     }
   });
 
-  it("exposes statement, biography, and method directly on Practice", () => {
-    render(
-      <SiteProvider initialLocale="en">
-        <AboutPage />
-      </SiteProvider>,
+  it("keeps the Practice portrait responsive above the statement, biography, and method", async () => {
+    const style = document.createElement("style");
+    style.textContent = await readFile(resolve("src/styles/editorial.css"), "utf8");
+    const { container } = render(
+      <SiteProvider initialLocale="en"><AboutPage /></SiteProvider>,
     );
+    container.append(style);
+
+    const portrait = within(container).getByRole("img");
+    expect(portrait).toHaveAttribute("width", "1920");
+    expect(portrait).toHaveAttribute("height", "1080");
+    expect(getComputedStyle(portrait).height).toBe("auto");
 
     expect(document.getElementById("artist-statement")).toHaveTextContent("Artist statement");
     expect(document.getElementById("biography")).toHaveTextContent("Biography");

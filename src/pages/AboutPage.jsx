@@ -24,7 +24,7 @@ function AboutIntro({ content }) {
             srcSet={`${assetUrl("img/about-me-400w.webp")} 400w, ${assetUrl("img/about-me-800w.webp")} 800w, ${assetUrl("img/about-me.webp")} 1920w`}
             sizes="(min-width: 64rem) 46vw, 100vw"
           />
-          <img src={assetUrl("img/about-me.jpeg")} alt={content.portraitAlt} fetchPriority="high" />
+          <img src={assetUrl("img/about-me.jpeg")} alt={content.portraitAlt} width={1920} height={1080} fetchPriority="high" />
         </picture>
         <figcaption>{content.portraitNote.split("\n").map((line) => <span key={line}>{line}</span>)}</figcaption>
       </figure>
@@ -89,7 +89,7 @@ function MethodSection({ content }) {
               srcSet={`${assetUrl("img/artist_statement-400w.webp")} 400w, ${assetUrl("img/artist_statement.webp")} 640w`}
               sizes="(min-width: 64rem) 36vw, 100vw"
             />
-            <img src={assetUrl("img/artist_statement.jpeg")} alt="" loading="lazy" decoding="async" />
+            <img src={assetUrl("img/artist_statement.jpeg")} alt="" width={640} height={360} loading="lazy" decoding="async" />
           </picture>
         </div>
         <ol className="method__steps">

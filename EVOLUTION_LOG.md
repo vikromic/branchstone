@@ -57,3 +57,9 @@ Dated product-level outcomes. Git history holds the detail; this file does not r
 
 - The artwork detail image now zooms to full resolution: double-tap or double-click, pinch, trackpad pinch, a zoom button, or + and −. While zoomed, drag, wheel, or arrow keys pan, and Escape returns to the fitted view before it closes the dialog.
 - Zoom stops at the master's own pixels and switches the image to the full master. Eight works whose masters are 360 px wide show no zoom on their main image; higher-resolution originals are the only fix.
+
+## 2026-12-20 — Gallery and contact accessibility
+
+- Gallery filters keep their labels visible on hover and keyboard focus. All three availability counts fit a 320 px screen in English and Ukrainian.
+- Home and Gallery previews keep the full artwork in view on hover. Long artwork records scroll from the title, and the Practice portrait follows its responsive proportions.
+- The menu fills the screen before JavaScript loads. Contact keeps visible errors and accessibility information in sync when visitors copy a message, edit a field or remove an artwork.

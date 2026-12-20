@@ -13,7 +13,7 @@ function recordPeriod(records) {
   if (!years.length) return "—";
   const first = Math.min(...years);
   const last = Math.max(...years);
-  return first === last ? String(first) : `${first}—${last}`;
+  return first === last ? String(first) : `${first}–${last}`;
 }
 
 function RecordSection({ content, records, title, note, type }) {
@@ -34,7 +34,14 @@ function RecordSection({ content, records, title, note, type }) {
             <article className="highlight-entry" key={record.id}>
               <a className="highlight-entry__link" href={record.link} target="_blank" rel="noreferrer">
                 <div className="highlight-entry__frame">
-                  <img src={assetUrl(record.image)} alt="" loading="lazy" decoding="async" />
+                  <img
+                    src={assetUrl(record.image)}
+                    alt=""
+                    width={record.imageWidth}
+                    height={record.imageHeight}
+                    loading="lazy"
+                    decoding="async"
+                  />
                 </div>
                 <div className="highlight-entry__copy">
                   <p className="highlight-entry__meta">{record.date} / {record.location}</p>

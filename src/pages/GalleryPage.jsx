@@ -34,6 +34,12 @@ function currentGalleryUrl(update) {
   return galleryUrl(window.location.href, update);
 }
 
+function revealFocusedFilter(event) {
+  if (event.target.matches("button:focus-visible")) {
+    event.target.scrollIntoView?.({ block: "nearest", inline: "nearest", behavior: "instant" });
+  }
+}
+
 function galleryWorkCount(count, locale) {
   const normalizedLocale = normalizeLocale(locale);
   const forms = galleryCopy[normalizedLocale].workForms;
@@ -305,7 +311,7 @@ export function GalleryPage() {
 
       <section className="works-controls" aria-labelledby="filters-title">
         <h2 id="filters-title" className="sr-only">{pageCopy.findWork}</h2>
-        <div className="works-controls__scroller">
+        <div className="works-controls__scroller" onFocus={revealFocusedFilter}>
           <div className="segmented" role="group" aria-label={pageCopy.availabilityFilter}>
             {[
               ["all", t.common.all, collectionWorks.length],

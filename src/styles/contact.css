@@ -78,7 +78,10 @@
   width: 1.25rem;
   height: 1.25rem;
   color: var(--ink-muted);
-  transition: transform 160ms var(--ease-material), color 160ms ease;
+  transition: color 160ms ease;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .contact-channel > svg { transition: transform 160ms var(--ease-material), color 160ms ease; }
 }
 
 .contact-channels__copy {
@@ -244,7 +247,7 @@
 .correspondence-field input::placeholder,
 .correspondence-field textarea::placeholder {
   color: var(--ink-muted);
-  opacity: 0.8;
+  opacity: 1;
 }
 
 .correspondence-field input:hover,
@@ -259,8 +262,8 @@
   outline-offset: 2px;
 }
 
-.correspondence-field input:user-invalid,
-.correspondence-field textarea:user-invalid {
+.correspondence-field input[aria-invalid="true"],
+.correspondence-field textarea[aria-invalid="true"] {
   border-color: var(--error);
 }
 
@@ -346,6 +349,22 @@ html[data-hydration-stalled="true"]:not([data-hydrated="true"])
   border-bottom: 1px solid var(--rule);
 }
 
+.contact-faq details::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+
+.contact-faq details:not([open])::details-content {
+  block-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .contact-faq details::details-content {
+    transition: block-size 220ms var(--ease-material), content-visibility 220ms allow-discrete;
+  }
+}
+
 .contact-faq summary {
   min-height: 4rem;
   display: flex;
@@ -422,7 +441,11 @@ html[data-hydration-stalled="true"]:not([data-hydrated="true"])
 @media (hover: hover) {
   .contact-channel:hover > svg {
     color: var(--ink);
-    transform: translate(2px, -2px);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .contact-channel:hover > svg {
+      transform: translate(2px, -2px);
+    }
   }
 
   .contact-faq summary:hover .contact-faq__toggle {

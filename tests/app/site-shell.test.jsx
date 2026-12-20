@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installLocalStorage, stubInertMatchMedia } from "../support/dom.js";
 import { SiteProvider, useSite } from "../../src/app/SiteContext.jsx";
@@ -320,21 +321,23 @@ describe("shared site shell", () => {
   });
 
   it("hands a fallback Index opened before hydration to the history-backed layer", async () => {
-    const fallbackIndex = document.createElement("details");
-    fallbackIndex.className = "prehydrate-index";
-    fallbackIndex.open = true;
-    document.body.append(fallbackIndex);
+    const page = <SiteProvider initialLocale="en"><SiteShell page="gallery" /></SiteProvider>;
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(page);
+    document.body.append(container);
+    const fallbackIndex = container.querySelector(".prehydrate-index");
+    fireEvent.click(fallbackIndex.querySelector("summary"));
+    expect(fallbackIndex.open).toBe(true);
+    const menu = within(fallbackIndex);
+    expect(menu.getByRole("link", { name: /Works/ })).toHaveAttribute("href", "/gallery.html");
+    expect(menu.getByRole("link", { name: "Українська" })).toHaveAttribute("lang", "uk");
 
-    try {
-      renderShell("gallery");
-
-      await waitFor(() => expect(fallbackIndex.open).toBe(false));
-      expect(document.documentElement.dataset.hydrated).toBe("true");
-      expect(window.history.state).toMatchObject({ branchstoneShellLayer: "index" });
-      expect(screen.getByRole("dialog", { name: "Menu" })).toBeInTheDocument();
-    } finally {
-      fallbackIndex.remove();
-    }
+    render(page, { container, hydrate: true });
+    await waitFor(() => expect(fallbackIndex.open).toBe(false));
+    expect(document.documentElement.dataset.hydrated).toBe("true");
+    expect(window.history.state).toMatchObject({ branchstoneShellLayer: "index" });
+    const dialog = screen.getByRole("dialog", { name: "Menu" });
+    expect(within(dialog).getByRole("button", { name: "Close" })).toHaveFocus();
   });
 
   it("adopts a restored shell history layer on mount so the first Close is effective", async () => {
@@ -373,5 +376,10 @@ describe("shared site shell", () => {
     fireEvent(window, new PopStateEvent("popstate", { state }));
     fireEvent.keyDown(document, { key: "Escape" });
     expect(back).toHaveBeenCalledTimes(2);
+
+    window.history.replaceState(state, "", "/contact.html");
+    fireEvent(window, new PopStateEvent("popstate", { state }));
+    fireEvent.mouseDown(container.querySelector(".drawer-layer--index"));
+    expect(back).toHaveBeenCalledTimes(3);
   });
 });

@@ -221,16 +221,40 @@ describe("contact form localized status", () => {
     vi.unstubAllGlobals();
   });
 
-  it("relocalizes an existing invalid status when the locale changes", async () => {
+  it.each(["submit", "copy"])("keeps %s errors through blur and locale changes until each field is corrected", async (action) => {
     renderPage(<ContactPage />);
     const name = screen.getByLabelText(/Your name/);
+    const email = screen.getByLabelText(/Your email/);
+    const fields = within(name.closest("form")).getAllByRole("textbox");
     await waitFor(() => expect(name).toBeEnabled());
-    fireEvent.submit(name.closest("form"));
+    expect(fields).toHaveLength(4);
+    for (const field of fields) expect(field).toHaveAttribute("aria-invalid", "false");
+
+    if (action === "copy") fireEvent.click(screen.getByRole("button", { name: "Copy message" }));
+    else fireEvent.submit(name.closest("form"));
     expect(await screen.findByText("Complete the first highlighted field before continuing.")).toBeInTheDocument();
+    expect(name).toHaveFocus();
+    for (const field of fields) {
+      fireEvent.blur(field);
+      expect(field.validity.valid).toBe(false);
+      expect(field).toHaveAttribute("aria-invalid", "true");
+    }
 
     fireEvent.click(screen.getByTestId("locale-switch"));
     expect(await screen.findByText("Заповніть перше виділене поле, перш ніж продовжити.")).toBeInTheDocument();
     expect(screen.queryByText("Complete the first highlighted field before continuing.")).not.toBeInTheDocument();
+
+    fireEvent.change(name, { target: { value: "   " } });
+    expect(name).toHaveAttribute("aria-invalid", "true");
+    expect(name.validationMessage).toBe("Поле не може містити лише пробіли.");
+    fireEvent.change(name, { target: { value: "River Stone" } });
+    expect(name).toHaveAttribute("aria-invalid", "false");
+    expect(name.validity.valid).toBe(true);
+    expect(email).toHaveAttribute("aria-invalid", "true");
+    fireEvent.change(email, { target: { value: "river@example.com" } });
+    expect(email).toHaveAttribute("aria-invalid", "false");
+    fireEvent.change(email, { target: { value: "river@" } });
+    expect(email).toHaveAttribute("aria-invalid", "true");
   });
 
   it("removes only the generated artwork sentence while preserving the visitor's note", async () => {
@@ -268,7 +292,10 @@ describe("contact form localized status", () => {
   it.each([
     ["en", "I’m interested in these saved works and would like to know more about them.", "Please include shipping options.", /Message/, /Remove from this inquiry/],
     ["uk", "Мене цікавлять ці збережені роботи, і я хотів би дізнатися про них більше.", "Будь ласка, додайте варіанти доставки.", /Повідомлення/, /Прибрати із запиту/],
-  ])("removes the generated %s group sentence only after the final saved work", async (locale, generatedMessage, visitorNote, messageLabel, removeLabel) => {
+  ].flatMap(([locale, generated, note, ...labels]) => [
+    [locale, note, generated, ...labels],
+    [locale, "", generated, ...labels],
+  ]))("revalidates the %s note %j after removing the final saved work", async (locale, visitorNote, generatedMessage, messageLabel, removeLabel) => {
     window.history.replaceState({}, "", locale === "uk" ? "/uk/contact.html" : "/contact.html");
     writeEnvelope(storageKeys.pendingInquiry, {
       artworks: [{ id: "july-pines" }, { id: "magnet" }],
@@ -277,14 +304,18 @@ describe("contact form localized status", () => {
     renderPage(<ContactPage />, locale);
     const message = await screen.findByLabelText(messageLabel);
     await waitFor(() => expect(message).toHaveValue(generatedMessage));
-    fireEvent.change(message, { target: { value: `${generatedMessage}\n\n${visitorNote}` } });
+    const draft = visitorNote ? `${generatedMessage}\n\n${visitorNote}` : generatedMessage;
+    if (visitorNote) fireEvent.change(message, { target: { value: draft } });
+    fireEvent.submit(message.closest("form"));
+    expect(message).toHaveAttribute("aria-invalid", "false");
 
     const firstRemove = (await screen.findAllByRole("button", { name: removeLabel }))[0];
     fireEvent.click(firstRemove);
-    await waitFor(() => expect(message).toHaveValue(`${generatedMessage}\n\n${visitorNote}`));
+    await waitFor(() => expect(message).toHaveValue(draft));
 
     fireEvent.click(screen.getAllByRole("button", { name: removeLabel })[0]);
     await waitFor(() => expect(message).toHaveValue(visitorNote));
+    expect(message).toHaveAttribute("aria-invalid", visitorNote ? "false" : "true");
     expect(screen.queryByRole("button", { name: removeLabel })).not.toBeInTheDocument();
   });
 });

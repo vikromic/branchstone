@@ -11,18 +11,23 @@
   --rule: rgba(242, 237, 229, 0.18);
   --rule-strong: rgba(242, 237, 229, 0.42);
   --mineral: #7fa6b0;
+  --selection-ink: #0d0c0b;
   --copper: #a56343;
   --error: #ef9d81;
-  --header-glass: rgba(21, 17, 14, 0.82);
+  --header-glass: rgba(21, 17, 14, 0.84);
+  --scrim: rgba(7, 6, 5, 0.5);
   --shadow-art: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-control: 0 1px 2px rgba(0, 0, 0, 0.18);
+  --shadow-drawer: -2rem 0 5rem rgba(0, 0, 0, 0.28);
 
   --sans: "Inter Variable", "Helvetica Neue", Arial, sans-serif;
   --display-weight: 600;
   --display-tracking: -0.045em;
-  --text-xs: 0.75rem;
+  --text-xs: 0.8125rem;
   --text-sm: 0.875rem;
   --text-md: 1rem;
   --text-lg: clamp(1.125rem, 1.4vw, 1.3rem);
+  --title-sm: clamp(1.3rem, 2.2vw, 1.7rem);
   --title-md: clamp(1.75rem, 3.6vw, 2.75rem);
   --title-lg: clamp(2.4rem, 6vw, 5rem);
   --title-xl: clamp(2.6rem, 15.5vw, 15rem);
@@ -57,7 +62,11 @@
   --rule: rgba(36, 30, 26, 0.18);
   --rule-strong: rgba(36, 30, 26, 0.45);
   --mineral: #3c606c;
+  --selection-ink: #f6efe5;
   --error: #8f351f;
-  --header-glass: rgba(233, 224, 211, 0.86);
+  --header-glass: rgba(233, 224, 211, 0.88);
+  --scrim: rgba(36, 30, 26, 0.42);
   --shadow-art: 0 1px 2px rgba(36, 30, 26, 0.12);
+  --shadow-control: 0 1px 2px rgba(36, 30, 26, 0.12);
+  --shadow-drawer: -2rem 0 5rem rgba(36, 30, 26, 0.16);
 }

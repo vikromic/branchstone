@@ -93,6 +93,15 @@ describe("Works page", () => {
     expect(archiveItems()).toHaveLength(32);
 
     const availability = filterGroup("Filter by availability");
+    const collection = filterGroup("Filter by collection");
+    const golden = within(collection).getByRole("button", { name: "Golden" });
+    golden.scrollIntoView = vi.fn();
+    golden.focus();
+    expect(golden).toHaveFocus();
+    expect(golden.scrollIntoView).toHaveBeenCalledWith({ block: "nearest", inline: "nearest", behavior: "instant" });
+    expect(golden).toHaveAttribute("aria-pressed", "false");
+    expect(archiveItems()).toHaveLength(32);
+
     fireEvent.click(within(availability).getByRole("button", { name: /Available/ }));
     await waitFor(() => expect(archiveItems()).toHaveLength(19));
     expect(new URL(window.location.href).searchParams.get("availability")).toBe("available");
@@ -103,8 +112,10 @@ describe("Works page", () => {
 
     fireEvent.click(within(availability).getByRole("button", { name: /All/ }));
     expect(new URL(window.location.href).searchParams.has("availability")).toBe(false);
-    fireEvent.click(within(filterGroup("Filter by collection")).getByRole("button", { name: "Golden" }));
+    fireEvent.click(golden);
     await waitFor(() => expect(archiveItems()).toHaveLength(4));
+    expect(golden).toHaveAttribute("aria-pressed", "true");
+    expect(within(collection).getByRole("button", { pressed: true })).toBe(golden);
     expect(new URL(window.location.href).searchParams.get("collection")).toBe("golden");
 
     const goldenWorks = getCatalog("en").filter(({ collectionId }) => collectionId === "golden");

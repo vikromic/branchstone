@@ -89,21 +89,25 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 500ms var(--ease-material);
 }
-.highlight-entry__link:hover .highlight-entry__frame img { transform: scale(1.02); }
+@media (prefers-reduced-motion: no-preference) {
+  .highlight-entry__frame img { transition: transform 420ms var(--ease-material); }
+  @media (hover: hover) {
+    .highlight-entry__link:hover .highlight-entry__frame img { transform: scale(1.02); }
+  }
+}
 
 .highlight-entry__copy { display: grid; gap: 0.5rem; min-width: 0; }
 .highlight-entry__copy p { margin: 0; }
 .highlight-entry__meta {
   color: var(--ink-muted);
   font-size: var(--text-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-weight: 500;
+  letter-spacing: 0.01em;
 }
 .highlight-entry h3 {
   margin: 0;
-  font-size: clamp(1.3rem, 2.2vw, 1.7rem);
+  font-size: var(--title-sm);
   font-weight: var(--display-weight);
   letter-spacing: -0.03em;
   line-height: 1.15;
@@ -136,6 +140,7 @@
 .about-intro__portrait img {
   display: block;
   width: 100%;
+  height: auto;
   aspect-ratio: 4 / 3;
   object-fit: cover;
   object-position: 8% 40%;
@@ -239,7 +244,7 @@
 .legal-document section:last-child { border-bottom: 1px solid var(--rule); }
 .legal-document h2 {
   margin-bottom: 1rem;
-  font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+  font-size: var(--title-sm);
   line-height: 1.15;
   overflow-wrap: break-word;
   hyphens: auto;
@@ -327,6 +332,17 @@
 
 /* ---------- Tablet ---------- */
 @media (min-width: 48rem) {
+  .exhibitions-intro h1,
+  .about-intro h1,
+  .legal-intro h1,
+  .records__heading h2,
+  .practice__heading h2,
+  .invitation h2,
+  .legal-document h2,
+  .not-found h1 {
+    hyphens: none;
+  }
+
   .records__heading {
     grid-template-columns: minmax(0, 1fr) minmax(0, 28rem);
     align-items: end;

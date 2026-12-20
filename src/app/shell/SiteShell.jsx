@@ -202,12 +202,13 @@ export function SiteShell({ page, children, footer = true }) {
           {page === "home" && (
             <a className="all-works-link" href={localeHref("/gallery.html", locale)}>{chrome.allWorks}</a>
           )}
-          <details className="prehydrate-index">
+          {/* A visitor can change the native open attribute before the mount effect adopts it. */}
+          <details className="prehydrate-index" suppressHydrationWarning>
             <summary aria-label={indexAriaLabel} aria-controls="prehydrate-index-layer" data-open-label={t.shell.close}><span>{indexLabel}</span></summary>
             <div id="prehydrate-index-layer" className="prehydrate-index__layer" role="region" aria-label={indexLabel}>
               <RouteNavigation locale={locale} numbered page={page} t={t} />
               <div className="prehydrate-index__utilities" role="group" aria-label={chrome.utilities}>
-                <a href={localeHref(currentPagePath, alternateLocale)}>{chrome.languageValue}</a>
+                <a href={localeHref(currentPagePath, alternateLocale)} lang={alternateLocale}>{chrome.languageValue}</a>
                 <span>{chrome.appearance} / {theme === "soil" ? chrome.soil : chrome.paper}</span>
                 <span>{t.shell.favorites} / {savedCount}</span>
                 <SecondaryLinks chrome={chrome} locale={locale} page={page} t={t} />
@@ -236,7 +237,11 @@ export function SiteShell({ page, children, footer = true }) {
       ) : null}
 
       {menuOpen && (
-        <div className="drawer-layer drawer-layer--index" role="presentation">
+        <div
+          className="drawer-layer drawer-layer--index"
+          role="presentation"
+          onMouseDown={(event) => event.target === event.currentTarget && closeIndex()}
+        >
           <section id="site-index-layer" ref={menuRef} className="site-index" role="dialog" aria-modal="true" aria-labelledby="site-index-title">
             <FocusTrap active={menuOpen} containerRef={menuRef} onClose={closeIndex} />
             <header className="site-index__header">
@@ -262,7 +267,7 @@ export function SiteShell({ page, children, footer = true }) {
                     setLocale(alternateLocale);
                   }}
                 >
-                  <span>{chrome.language}</span><small>{chrome.languageValue}</small>
+                  <span>{chrome.language}</span><small lang={alternateLocale}>{chrome.languageValue}</small>
                 </a>
                 <button
                   type="button"

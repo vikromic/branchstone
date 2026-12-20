@@ -77,7 +77,7 @@
 }
 .commission-scale__studies h3 {
   margin: 0.25rem 0 0;
-  font-size: 1.35rem;
+  font-size: var(--title-sm);
   font-weight: var(--display-weight);
   letter-spacing: -0.03em;
   line-height: 1.15;
@@ -129,7 +129,7 @@
 }
 .commission-process__list h3 {
   margin: 0;
-  font-size: 1.35rem;
+  font-size: var(--title-sm);
   font-weight: var(--display-weight);
   letter-spacing: -0.03em;
   line-height: 1.15;
@@ -203,7 +203,7 @@
   inline-size: 1px;
   block-size: 1px;
   overflow: hidden;
-  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
   white-space: nowrap;
 }
 .is-current .commission-progress__label {
@@ -211,7 +211,7 @@
   inline-size: auto;
   block-size: auto;
   overflow: hidden;
-  clip: auto;
+  clip-path: none;
   text-overflow: ellipsis;
 }
 .commission-progress__meter {
@@ -225,7 +225,9 @@
   display: block;
   block-size: 100%;
   background: var(--ink);
-  transition: inline-size 300ms var(--ease-material);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .commission-progress__meter i { transition: inline-size 300ms var(--ease-material); }
 }
 
 .commission-draft-notice {
@@ -420,6 +422,17 @@
 /* ---------- FAQ ---------- */
 .commission-faq__list { border-top: 1px solid var(--rule); }
 .commission-faq details { border-bottom: 1px solid var(--rule); }
+.commission-faq details::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+.commission-faq details:not([open])::details-content { block-size: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .commission-faq details::details-content {
+    transition: block-size 220ms var(--ease-material), content-visibility 220ms allow-discrete;
+  }
+}
 .commission-faq summary {
   min-height: 4rem;
   display: grid;
@@ -448,7 +461,10 @@
   inset-inline: 0;
   block-size: 1.5px;
   background: currentColor;
-  transition: transform 250ms var(--ease-material);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .commission-faq summary i::before,
+  .commission-faq summary i::after { transition: transform 240ms var(--ease-material); }
 }
 .commission-faq summary i::after { transform: rotate(90deg); }
 .commission-faq details[open] summary i::after { transform: rotate(0deg); }
@@ -475,7 +491,7 @@
     inline-size: auto;
     block-size: auto;
     overflow: hidden;
-    clip: auto;
+    clip-path: none;
     white-space: normal;
     line-height: 1.25;
     overflow-wrap: anywhere;

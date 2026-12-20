@@ -20,8 +20,9 @@ const statusToneByKey = Object.freeze({
   copyError: "copy-error",
 });
 
-function findFirstInvalid(form) {
-  return [...form.elements].find((control) => control.willValidate && !control.checkValidity());
+function validateField(control, emptyMessage) {
+  control.setCustomValidity(control.value && !control.value.trim() ? emptyMessage : "");
+  return control.validity.valid;
 }
 
 export function ContactPage() {
@@ -32,6 +33,7 @@ export function ContactPage() {
   const generatedInquiryRef = useRef(null);
   const [isHydrated, setIsHydrated] = useState(false);
   const [values, setValues] = useState({ name: "", email: "", subject: "", message: "", website: "" });
+  const [invalidFields, setInvalidFields] = useState({});
   const [ticketRefs, setTicketRefs] = useState([]);
   const [status, setStatus] = useState(null);
   const [addressStatus, setAddressStatus] = useState(null);
@@ -104,26 +106,37 @@ export function ContactPage() {
   );
 
   const updateField = (event) => {
-    const { name, value } = event.target;
-    event.target.setCustomValidity("");
+    const { name, value } = event.currentTarget;
     setValues((current) => ({ ...current, [name]: value }));
     if (status === "invalid") setStatus(null);
   };
 
+  const syncFieldValidityOnBlur = ({ currentTarget: control }) => {
+    const { name, value } = control;
+    if (!value || Object.hasOwn(invalidFields, name)) return;
+    const invalid = !validateField(control, text.emptyField);
+    setInvalidFields((current) => ({ ...current, [name]: invalid }));
+  };
+
+  // Recheck only previously validated fields, including when removing a work
+  // changes the message without firing an input event.
   useEffect(() => {
-    if (status !== "invalid" || !formRef.current) return;
-    for (const name of ["name", "subject", "message"]) {
-      const control = formRef.current.elements.namedItem(name);
-      control.setCustomValidity(control.value.trim() ? "" : text.emptyField);
+    for (const [name, wasInvalid] of Object.entries(invalidFields)) {
+      const invalid = !validateField(formRef.current.elements.namedItem(name), text.emptyField);
+      if (invalid !== wasInvalid) {
+        setInvalidFields((current) => ({ ...current, [name]: invalid }));
+      }
     }
-  }, [status, text.emptyField]);
+  }, [values, invalidFields, text.emptyField]);
 
   const validate = () => {
-    for (const name of ["name", "subject", "message"]) {
-      const control = formRef.current.elements.namedItem(name);
-      control.setCustomValidity(control.value.trim() ? "" : text.emptyField);
+    const nextInvalid = {};
+    let firstInvalid = null;
+    for (const control of formRef.current.querySelectorAll(":required")) {
+      nextInvalid[control.name] = !validateField(control, text.emptyField);
+      if (nextInvalid[control.name] && !firstInvalid) firstInvalid = control;
     }
-    const firstInvalid = findFirstInvalid(formRef.current);
+    setInvalidFields(nextInvalid);
     if (!firstInvalid) return true;
     setStatus("invalid");
     firstInvalid.focus();
@@ -267,19 +280,19 @@ export function ContactPage() {
               <p className="correspondence-form__required">{text.required}</p>
               <div className="correspondence-field">
                 <label htmlFor="contact-name">{text.fields.name}</label>
-                <input id="contact-name" name="name" type="text" autoComplete="name" required maxLength="120" placeholder={text.placeholders.name} value={values.name} onChange={updateField} />
+                <input id="contact-name" name="name" type="text" autoComplete="name" enterKeyHint="next" required maxLength="120" placeholder={text.placeholders.name} value={values.name} aria-invalid={invalidFields.name ? "true" : "false"} onChange={updateField} onBlur={syncFieldValidityOnBlur} />
               </div>
               <div className="correspondence-field">
                 <label htmlFor="contact-email">{text.fields.email}</label>
-                <input id="contact-email" name="email" type="email" inputMode="email" autoComplete="email" required maxLength="254" placeholder={text.placeholders.email} value={values.email} onChange={updateField} />
+                <input id="contact-email" name="email" type="email" inputMode="email" autoComplete="email" autoCorrect="off" autoCapitalize="none" spellCheck={false} enterKeyHint="next" required maxLength="254" placeholder={text.placeholders.email} value={values.email} aria-invalid={invalidFields.email ? "true" : "false"} onChange={updateField} onBlur={syncFieldValidityOnBlur} />
               </div>
               <div className="correspondence-field">
                 <label htmlFor="contact-subject">{text.fields.subject}</label>
-                <input id="contact-subject" name="subject" type="text" autoComplete="off" required maxLength="180" placeholder={text.placeholders.subject} value={values.subject} onChange={updateField} />
+                <input id="contact-subject" name="subject" type="text" autoComplete="off" enterKeyHint="next" required maxLength="180" placeholder={text.placeholders.subject} value={values.subject} aria-invalid={invalidFields.subject ? "true" : "false"} onChange={updateField} onBlur={syncFieldValidityOnBlur} />
               </div>
               <div className="correspondence-field">
                 <label htmlFor="contact-message">{text.fields.message}</label>
-                <textarea id="contact-message" name="message" required maxLength="5000" rows="8" placeholder={text.placeholders.message} value={values.message} onChange={updateField} />
+                <textarea id="contact-message" name="message" required maxLength="5000" rows="8" placeholder={text.placeholders.message} value={values.message} aria-invalid={invalidFields.message ? "true" : "false"} onChange={updateField} onBlur={syncFieldValidityOnBlur} />
               </div>
 
               <div className="honeypot" aria-hidden="true">
