@@ -1,0 +1,1 @@
+import{u as t,j as a,S as r,s}from"./SiteShell-fhbM8jAY.js";import{L as i,p as o}from"./LegalDocument-Cd5gH_Lh.js";/* empty css                  */function p(){const{locale:e}=t();return a.jsx(r,{page:"privacy",children:a.jsx(i,{page:"privacy",content:o[e]})})}s(p);
