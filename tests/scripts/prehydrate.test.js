@@ -31,9 +31,11 @@ describe("Branchstone pre-hydration contract", () => {
     ["Ukrainian path", "https://branchstone.art/uk/?artwork=artwork-july-pines", {}, "/uk/gallery.html?art=july-pines"],
     ["Ukrainian path wins over stale lang", "https://branchstone.art/uk/?artwork=july-pines&lang=en", {}, "/uk/gallery.html?art=july-pines"],
     ["Ukrainian index path", "https://branchstone.art/uk/index.html?artwork=july-pines", {}, "/uk/gallery.html?art=july-pines"],
-    ["lang query", "https://branchstone.art/?artwork=july-pines&lang=uk&ref=archive", {}, "/uk/gallery.html?ref=archive&art=july-pines"],
+    ["lang query", "https://branchstone.art/?artwork=july-pines&lang=uk&ref=archive", {}, "/uk/gallery.html?lang=uk&ref=archive&art=july-pines"],
+    ["English lang query against a stored locale", "https://branchstone.art/?artwork=july-pines&lang=en", { storedLocale: "uk" }, "/gallery.html?lang=en&art=july-pines"],
     ["stored locale", "https://branchstone.art/?artwork=july-pines", { storedLocale: "uk" }, "/uk/gallery.html?art=july-pines"],
     ["browser locale", "https://branchstone.art/?artwork=july-pines", { languages: ["uk-UA", "en-US"] }, "/uk/gallery.html?art=july-pines"],
+    ["Ukrainian as a spare browser language", "https://branchstone.art/?artwork=july-pines", { languages: ["en-US", "ru", "uk"] }, "/gallery.html?art=july-pines"],
   ])("canonicalizes legacy artwork history with location.replace: %s", (_label, href, options, target) => {
     const harness = runtimeFor(href, options);
     const historyReplace = vi.fn();

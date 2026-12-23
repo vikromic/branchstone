@@ -99,7 +99,7 @@ export const quietChromeCopy = {
     commissionGuide: "Commission guide",
     studioNotes: "Studio notes / Instagram",
     removeSaved: "Remove from saved works",
-    backToIndex: "Back to index",
+    backToIndex: "Back to menu",
     utilities: "Studio and legal links",
   },
   uk: {
@@ -115,7 +115,7 @@ export const quietChromeCopy = {
     commissionGuide: "Гайд із замовлення",
     studioNotes: "Нотатки студії / Instagram",
     removeSaved: "Видалити зі збережених робіт",
-    backToIndex: "Назад до індексу",
+    backToIndex: "Назад до меню",
     utilities: "Студійні та юридичні посилання",
   },
 };
@@ -123,12 +123,12 @@ export const quietChromeCopy = {
 export const savedWorksCopy = {
   en: {
     clearConfirm: "Clear every saved work?",
-    clearArchive: "Clear archive",
+    clearArchive: "Clear saved works",
     empty: "Works you want to carry forward will appear here.",
   },
   uk: {
     clearConfirm: "Очистити всі збережені роботи?",
-    clearArchive: "Очистити архів",
+    clearArchive: "Очистити збережені",
     empty: "Тут з’являться роботи, які ви захочете зберегти.",
   },
 };

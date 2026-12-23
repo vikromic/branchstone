@@ -1,4 +1,4 @@
-import { access } from "node:fs/promises";
+import { access, stat } from "node:fs/promises";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -49,11 +49,35 @@ describe("catalog contract", () => {
       expect(artwork.streamPreviewWidth).toBeLessThanOrEqual(artwork.streamPrimaryWidth);
       expect(artwork.streamPreviewHeight / artwork.streamPreviewWidth)
         .toBeCloseTo(artwork.streamPrimaryHeight / artwork.streamPrimaryWidth, 2);
+      const { srcSet } = artwork.detailImages[artwork.streamPrimary];
       if (artwork.streamPreviewWidth < artwork.streamPrimaryWidth) {
-        expect(artwork.streamSrcSet).toContain(`${artwork.streamPreviewWidth}w`);
-        expect(artwork.streamSrcSet).toContain(`${artwork.streamPrimaryWidth}w`);
+        expect(srcSet).toContain(`${artwork.streamPreview} ${artwork.streamPreviewWidth}w`);
       } else {
-        expect(artwork.streamSrcSet).toBeUndefined();
+        expect(srcSet).toBeUndefined();
+      }
+    }
+  });
+
+  it("serves every heavy dialog master through lighter, downscale-only derivatives", async () => {
+    for (const artwork of getCatalog("en")) {
+      const primary = artwork.detailImages[artwork.streamPrimary];
+      expect([primary.width, primary.height]).toEqual([artwork.streamPrimaryWidth, artwork.streamPrimaryHeight]);
+      for (const path of new Set([artwork.streamPrimaryPath, ...artwork.imagePaths])) {
+        const master = await stat(resolve("docs", path));
+        if (master.size <= 300_000) continue;
+        const detail = artwork.detailImages[artwork.images[artwork.imagePaths.indexOf(path)] ?? artwork.streamPrimary];
+        const candidates = detail.srcSet.split(", ").map((candidate) => candidate.split(" "));
+        for (const [url, descriptor] of candidates) {
+          if (url === `/docs/${path}`) {
+            // The master may serve only the largest screens, never the first choice.
+            expect(url).toBe(candidates.at(-1)[0]);
+            expect(candidates.length).toBeGreaterThan(1);
+            continue;
+          }
+          expect(url).toMatch(/artwork-(?:index|detail)\/.*\.webp$/);
+          expect(Number.parseInt(descriptor, 10)).toBeLessThanOrEqual(detail.width);
+          expect((await stat(resolve(url.replace(/^\//, "")))).size).toBeLessThan(master.size);
+        }
       }
     }
   });

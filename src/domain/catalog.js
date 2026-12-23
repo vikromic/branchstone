@@ -59,8 +59,14 @@ export function normalizeArtworkId(value) {
 }
 
 // Joins the English source, its Ukrainian counterpart (matched by main image),
-// the explicit primary media and the generated preview into one record per work.
-export function buildArtworkRecords({ englishArtworks, ukrainianArtworks, primaryMedia, previews }) {
+// the explicit primary media and the generated derivatives into one record per work.
+export function buildArtworkRecords({
+  englishArtworks,
+  ukrainianArtworks,
+  primaryMedia,
+  previews,
+  detailMedia = {},
+}) {
   const ukrainianByImage = new Map(
     ukrainianArtworks.map((artwork) => [artwork.main_image, artwork]),
   );
@@ -92,10 +98,42 @@ export function buildArtworkRecords({ englishArtworks, ukrainianArtworks, primar
       streamPreviewWidth,
       streamPreviewHeight: Math.round(streamPrimary.height * streamPreviewWidth / streamPrimary.width),
       imagePaths: [...new Set(imagePaths)],
+      detailMedia: Object.fromEntries(
+        [streamPrimary.path, ...imagePaths]
+          .filter((path) => detailMedia[path])
+          .map((path) => [path, detailMedia[path]]),
+      ),
       en: english,
       uk: ukrainian,
     };
   });
+}
+
+const srcSetFor = (sources) => sources.map(({ url, width }) => `${url} ${width}w`).join(", ");
+
+// What the detail view needs for each image, keyed by the master's URL: the
+// master's pixel size and the lighter sources that stand in for it until zoom.
+// A light master has no entry and is served as it is.
+function detailImagesFor(record, toAssetUrl) {
+  const preview = { url: record.streamPreview, width: record.streamPreviewWidth };
+  const details = Object.fromEntries(
+    Object.entries(record.detailMedia).map(([path, { width, height, sources }]) => [toAssetUrl(path), {
+      width,
+      height,
+      srcSet: srcSetFor(
+        path === record.streamPrimaryPath && preview.width < sources[0].width ? [preview, ...sources] : sources,
+      ),
+    }]),
+  );
+  const primary = toAssetUrl(record.streamPrimaryPath);
+  details[primary] ??= {
+    width: record.streamPrimaryWidth,
+    height: record.streamPrimaryHeight,
+    srcSet: preview.width < record.streamPrimaryWidth
+      ? srcSetFor([preview, { url: primary, width: record.streamPrimaryWidth }])
+      : undefined,
+  };
+  return details;
 }
 
 function localizeArtwork(record, locale, toAssetUrl) {
@@ -121,11 +159,9 @@ function localizeArtwork(record, locale, toAssetUrl) {
     year,
     streamPrimary: toAssetUrl(record.streamPrimaryPath),
     streamPreview: record.streamPreview,
-    streamSrcSet: record.streamPreviewWidth < record.streamPrimaryWidth
-      ? `${record.streamPreview} ${record.streamPreviewWidth}w, ${toAssetUrl(record.streamPrimaryPath)} ${record.streamPrimaryWidth}w`
-      : undefined,
     mainImage: toAssetUrl(record.imagePaths[0]),
     images: record.imagePaths.map(toAssetUrl),
+    detailImages: detailImagesFor(record, toAssetUrl),
   };
 }
 

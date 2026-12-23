@@ -3,11 +3,11 @@ import { normalizeLocale } from "../domain/locale.js";
 const pageMetadata = Object.freeze({
   home: {
     en: { title: "Branchstone by Viktoria — Mixed Media Art", description: "Branchstone is Viktoria's living material archive: mixed-media works shaped by bark, earth, memory, and time." },
-    uk: { title: "Branchstone від Вікторії — мистецтво змішаних медіа", description: "Живий матеріальний архів Branchstone: роботи з кори, землі, пам’яті й часу." },
+    uk: { title: "Branchstone від Вікторії — мистецтво у змішаній техніці", description: "Живий матеріальний архів Branchstone: роботи з кори, землі, пам’яті й часу." },
   },
   gallery: {
     en: { title: "Works — Branchstone by Viktoria", description: "Explore 32 mixed-media works across Branchstone's living material archive." },
-    uk: { title: "Роботи — Branchstone від Вікторії", description: "Перегляньте 32 роботи змішаних медіа в живому матеріальному архіві Branchstone." },
+    uk: { title: "Роботи — Branchstone від Вікторії", description: "Перегляньте 32 роботи у змішаній техніці в живому матеріальному архіві Branchstone." },
   },
   exhibitions: {
     en: { title: "Exhibitions & Press — Branchstone by Viktoria", description: "Selected exhibitions, events, interviews, and published conversations from Viktoria's Branchstone practice." },
@@ -22,7 +22,7 @@ const pageMetadata = Object.freeze({
     uk: { title: "Індивідуальна робота — Branchstone", description: "Почніть уважну розмову про унікальну роботу Branchstone, створену для вашого простору." },
   },
   contact: {
-    en: { title: "Contact — Branchstone by Viktoria", description: "Contact Viktoria about gallery, curatorial, collection, press, artwork, or commission enquiries." },
+    en: { title: "Contact — Branchstone by Viktoria", description: "Contact Viktoria about gallery, curatorial, collection, press, artwork, or commission inquiries." },
     uk: { title: "Контакти — Branchstone від Вікторії", description: "Напишіть Вікторії щодо галерейної, кураторської чи колекційної співпраці, преси, робіт або індивідуальних замовлень." },
   },
   privacy: {

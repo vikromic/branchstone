@@ -5,6 +5,7 @@ import {
   catalogStatsFor,
   localizeCatalog,
 } from "../domain/catalog.js";
+import detailManifest from "./artwork-detail-media.json";
 import { streamPrimaryMedia } from "./artwork-media.js";
 import { assetUrl } from "./asset-url.js";
 
@@ -13,11 +14,32 @@ const previewModules = import.meta.glob(
   { eager: true, import: "default", query: "?url" },
 );
 
-const previews = Object.fromEntries(
-  Object.entries(previewModules).map(([path, url]) => [
+const detailModules = import.meta.glob(
+  "../assets/artwork-detail/*.webp",
+  { eager: true, import: "default", query: "?url" },
+);
+
+const urlsByName = (modules) => Object.fromEntries(
+  Object.entries(modules).map(([path, url]) => [
     path.slice(path.lastIndexOf("/") + 1, -".webp".length),
     url,
   ]),
+);
+
+const previews = urlsByName(previewModules);
+const detailUrls = urlsByName(detailModules);
+
+// Keyed by master path: the master's pixel size and its lighter derivatives.
+const detailMedia = Object.fromEntries(
+  Object.entries(detailManifest).map(([path, { width, height, sources }]) => [path, {
+    width,
+    height,
+    sources: sources.map(({ name, width: sourceWidth }) => {
+      if (!name) return { url: assetUrl(path), width: sourceWidth };
+      if (!detailUrls[name]) throw new Error(`Missing artwork detail derivative: ${name}`);
+      return { url: detailUrls[name], width: sourceWidth };
+    }),
+  }]),
 );
 
 export const artworkRecords = Object.freeze(buildArtworkRecords({
@@ -25,6 +47,7 @@ export const artworkRecords = Object.freeze(buildArtworkRecords({
   ukrainianArtworks: ukrainianSource.artworks,
   primaryMedia: streamPrimaryMedia,
   previews,
+  detailMedia,
 }));
 export const artworkById = new Map(artworkRecords.map((artwork) => [artwork.id, artwork]));
 

@@ -114,7 +114,7 @@ export const termsCopy = {
       },
       {
         title: "Natural material and appearance",
-        body: ["Branchstone works include found and organic materials. Texture, colour, surface, and small natural changes are part of their character. Screen images can also display colour and scale differently from the physical work. Care, installation, and handling guidance will be supplied when relevant."],
+        body: ["Branchstone works include found and organic materials. Texture, color, surface, and small natural changes are part of their character. Screen images can also display color and scale differently from the physical work. Care, installation, and handling guidance will be supplied when relevant."],
       },
       {
         title: "Delivery and aftercare",

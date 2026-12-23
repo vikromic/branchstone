@@ -1,4 +1,4 @@
-const ukrainianLanguage = /^uk(?:-|$)/i;
+const siteLanguage = /^(?:uk|en)(?:-|$)/i;
 
 function isLocale(value) {
   return value === "uk" || value === "en";
@@ -26,6 +26,25 @@ export function localeHref(path, locale) {
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
+// A link that is itself a language choice. The target page stores the choice,
+// so a stored preference or the browser languages cannot send the visitor back.
+export function localeChoiceHref(path, locale) {
+  const url = new URL(localeHref(path, locale), "https://branchstone.art");
+  url.searchParams.set("lang", locale);
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
+export function isLocaleChoice(search, locale) {
+  return new URLSearchParams(search).get("lang") === locale;
+}
+
+// The visitor's first language that the site speaks. Ukrainian listed after
+// English is a spare language, not a preference.
+function preferredLocale(languages) {
+  const preferred = languages.find((language) => siteLanguage.test(language));
+  return /^uk/i.test(preferred) ? "uk" : "en";
+}
+
 // Single precedence for every runtime locale decision: Ukrainian path, explicit
 // ?lang=, the prerendered page locale, a stored preference, then browser
 // languages. Callers that must not consult a signal (the hydration-time initial
@@ -36,5 +55,5 @@ export function resolveLocale({ pathname, search = "", prerendered, stored, lang
   if (isLocale(fromUrl)) return fromUrl;
   if (isLocale(prerendered)) return prerendered;
   if (isLocale(stored)) return stored;
-  return languages.some((language) => ukrainianLanguage.test(language)) ? "uk" : "en";
+  return preferredLocale(languages);
 }

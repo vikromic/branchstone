@@ -13,9 +13,9 @@ export const exhibitionsCopy = {
     pressType: "Press",
     openExhibition: "View event record",
     openPress: "Read feature",
-    contactEyebrow: "Gallery / curatorial / jury enquiries",
+    contactEyebrow: "Gallery / curatorial / jury inquiries",
     contactTitle: "Continue the conversation around the work.",
-    contactText: "For exhibitions, jury review, press, acquisitions, or collection enquiries, write directly to Viktoria.",
+    contactText: "For exhibitions, jury review, press, acquisitions, or collection inquiries, write directly to Viktoria.",
     contact: "Contact the studio",
   },
   uk: {
@@ -34,7 +34,7 @@ export const exhibitionsCopy = {
     openPress: "Читати матеріал",
     contactEyebrow: "Запити від галерей / кураторів / журі",
     contactTitle: "Продовжити розмову навколо робіт.",
-    contactText: "Щодо виставок, розгляду журі, преси, придбання робіт або колекційних запитів напишіть Вікторії напряму.",
+    contactText: "Щодо виставок, розгляду робіт журі, преси, придбання робіт або колекційних запитів напишіть Вікторії напряму.",
     contact: "Написати до студії",
   },
 };

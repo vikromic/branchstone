@@ -48,7 +48,7 @@ Dependency rule:
 
 - `domain` imports nothing: no React, DOM, browser globals, `import.meta`, `docs/`, or `src/assets/`.
 - `platform` touches browser globals only; it may use `domain` codecs.
-- `content` is the only importer of `docs/json_data` and the artwork-index glob.
+- `content` is the only importer of `docs/json_data` and the artwork derivative globs.
 - `app` uses `content`, `domain`, `platform`. `features` add `app`. `pages` compose everything below them.
 - Pages never import other pages. Features import another feature only through its `index.js`.
 
@@ -61,6 +61,7 @@ A redesign replaces `features/`, `pages/`, and `styles/` (and shell presentation
 - Tests: `tests/`, mirroring `src/` layers plus `tests/scripts/` and `tests/support/`.
 - Artist content and media: `docs/json_data/` and `docs/img/`. Preserve them unless the artist requests a change. EN and UK artwork records must list the same images.
 - Artwork previews: `src/assets/artwork-index/`, generated from the masters by `scripts/generate-artwork-previews.mjs`, feed the justified grids at every width. Delivery derivatives, never replacement artwork.
+- Artwork detail derivatives: `src/assets/artwork-detail/` and `src/content/artwork-detail-media.json`, from the same script (`npm run assets:gallery-previews`), stand in for masters over 300 KB in the detail dialog until the visitor zooms. Rerun it when a master changes; it keeps the master's color profile.
 - Production artifact: generated `docs/*.html`, `docs/uk/`, and `docs/assets/`. GitHub Pages serves `codex/branchstone-carried-ground:/docs`, so the artifact is committed. Refresh it only with `npm run publish`.
 - Unreferenced media removed from `docs/img` on 2026-10-30 lives outside git in `~/Workspace/branchstone-media-archive` and in git history.
 

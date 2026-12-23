@@ -17,6 +17,14 @@ export function safeWrite(key, value) {
   }
 }
 
+// Blocked or full storage is a state the visitor should know about on arrival.
+export function storageIsWritable() {
+  const probeKey = "branchstone.probe";
+  if (!safeWrite(probeKey, "1")) return false;
+  safeRemove(probeKey);
+  return true;
+}
+
 export function safeRemove(key) {
   try {
     window.localStorage.removeItem(key);

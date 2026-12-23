@@ -7,6 +7,8 @@ const TAP_SLOP = 10;
 const TAP_MS = 300;
 const DOUBLE_TAP_MS = 320;
 const DOUBLE_TAP_DISTANCE = 32;
+// Longer than the 300 ms zoom transition in `artwork-dialog.css`.
+const SETTLE_MS = 340;
 const KEY_PAN = 64;
 const KEY_ZOOM = 1.5;
 
@@ -47,6 +49,21 @@ export function zoomAbout(view, nextScale, point, box, geometry) {
   }, box, geometry);
 }
 
+// Safari draws an image at its layout size and only stretches it when a
+// transform scales it, so the master's detail would never appear on an iPhone.
+// Movement scales by transform; at rest the image is laid out at `layoutScale`.
+export function zoomImageStyle(view, box, layoutScale) {
+  if (view.scale <= 1.001 && layoutScale === 1) return undefined;
+  const transform = `translate3d(${view.x}px, ${view.y}px, 0) scale(${view.scale / layoutScale})`;
+  if (layoutScale === 1) return { transform };
+  return {
+    width: `${box.width * layoutScale}px`,
+    height: `${box.height * layoutScale}px`,
+    maxWidth: "none",
+    transform,
+  };
+}
+
 function relativePoint(event, element) {
   const rect = element.getBoundingClientRect();
   return {
@@ -66,7 +83,12 @@ export function useArtworkZoom({ targetRef, natural, resetKey }) {
   const [box, setBox] = useState({ width: 0, height: 0 });
   const [view, setView] = useState(fitted);
   const [motion, setMotion] = useState("smooth");
-  const [fullResolution, setFullResolution] = useState(false);
+  // The image the visitor zoomed, so the next image never inherits the flag.
+  const [fullResolutionKey, setFullResolutionKey] = useState(null);
+  const fullResolution = fullResolutionKey === resetKey;
+  const resetKeyRef = useRef(resetKey);
+  resetKeyRef.current = resetKey;
+  const [layoutScale, setLayoutScale] = useState(1);
   const viewRef = useRef(fitted);
   const pointersRef = useRef(new Map());
   const gestureRef = useRef(null);
@@ -82,7 +104,7 @@ export function useArtworkZoom({ targetRef, natural, resetKey }) {
     viewRef.current = next;
     setMotion(nextMotion);
     setView(next);
-    if (next.scale > 1.001) setFullResolution(true);
+    if (next.scale > 1.001) setFullResolutionKey(resetKeyRef.current);
   }, []);
 
   const reset = useCallback((nextMotion = "smooth") => {
@@ -103,11 +125,22 @@ export function useArtworkZoom({ targetRef, natural, resetKey }) {
     return () => observer.disconnect();
   }, [targetRef]);
 
+  // Once movement stops, the layout takes over the scale without a visible step.
+  useEffect(() => {
+    if (view.scale === layoutScale) return undefined;
+    const settleId = globalThis.setTimeout(() => {
+      setMotion("direct");
+      setLayoutScale(view.scale);
+    }, SETTLE_MS);
+    return () => globalThis.clearTimeout(settleId);
+  }, [layoutScale, view]);
+
   // A new image or a new stage size starts from the fitted view.
   useEffect(() => {
     pointersRef.current.clear();
     lastTapRef.current = null;
-    setFullResolution(false);
+    setFullResolutionKey(null);
+    setLayoutScale(1);
     reset("direct");
   }, [box.width, box.height, resetKey, reset]);
 
@@ -288,7 +321,7 @@ export function useArtworkZoom({ targetRef, natural, resetKey }) {
     fullResolution,
     percent: Math.round((view.scale / geometry.maxScale) * 100),
     motion,
-    imageStyle: zoomed ? { transform: `translate3d(${view.x}px, ${view.y}px, 0) scale(${view.scale})` } : undefined,
+    imageStyle: zoomImageStyle(view, box, layoutScale),
     toggle,
     onPointerDown,
     onPointerMove,

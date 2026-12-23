@@ -291,7 +291,7 @@ describe("contact form localized status", () => {
 
   it.each([
     ["en", "I’m interested in these saved works and would like to know more about them.", "Please include shipping options.", /Message/, /Remove from this inquiry/],
-    ["uk", "Мене цікавлять ці збережені роботи, і я хотів би дізнатися про них більше.", "Будь ласка, додайте варіанти доставки.", /Повідомлення/, /Прибрати із запиту/],
+    ["uk", "Мене цікавлять ці збережені роботи, і я хочу дізнатися про них більше.", "Будь ласка, додайте варіанти доставки.", /Повідомлення/, /Прибрати із запиту/],
   ].flatMap(([locale, generated, note, ...labels]) => [
     [locale, note, generated, ...labels],
     [locale, "", generated, ...labels],

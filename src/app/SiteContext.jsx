@@ -2,10 +2,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { shellCopy } from "../content/copy/shell.js";
 import { artworkById, getCatalog } from "../content/artworks.js";
 import { decodeFavoriteStorage, encodeFavoriteStorage } from "../domain/favorites.js";
-import { localeHref, normalizeLocale, resolveLocale } from "../domain/locale.js";
+import { isLocaleChoice, localeHref, normalizeLocale, resolveLocale } from "../domain/locale.js";
 import { storageKeys } from "../domain/storage.js";
 import { safeMatchMedia, subscribeMediaQuery } from "../platform/media-query.js";
-import { purgeExpiredEnvelopes, safeRead, safeRemove, safeWrite } from "../platform/local-storage.js";
+import { purgeExpiredEnvelopes, safeRead, safeRemove, safeWrite, storageIsWritable } from "../platform/local-storage.js";
 import { applyDocumentTheme, themeFromStoredValue, themeToStoredValue, updateDocumentMetadata } from "./document-head.js";
 
 const SiteContext = createContext(null);
@@ -44,22 +44,30 @@ export function SiteProvider({ children, initialLocale = "en" }) {
   const localeRef = useRef(normalizeLocale(initialLocale));
   const catalog = useMemo(() => getCatalog(locale), [locale]);
 
-  // The one locale-apply sequence: state, document language and head, stored
-  // preference, and the canonical localized URL (replaced only when it differs).
+  // The one locale-apply sequence: state, document language and head, and the
+  // canonical localized URL (replaced only when it differs).
   const applyLocale = useCallback((nextLocale) => {
     localeRef.current = nextLocale;
     setLocaleState(nextLocale);
     document.documentElement.lang = nextLocale;
     updateDocumentMetadata(nextLocale);
-    if (!safeWrite(storageKeys.language, nextLocale)) setStorageUnavailable(true);
     const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
     const normalizedUrl = localeHref(currentUrl, nextLocale);
     if (normalizedUrl !== currentUrl) window.history.replaceState(window.history.state, "", normalizedUrl);
   }, []);
 
+  // Only a visitor's own choice becomes the stored preference. A page that was
+  // merely opened, for example from a shared link, never overwrites it.
+  const storeLocale = useCallback((chosenLocale) => {
+    if (!safeWrite(storageKeys.language, chosenLocale)) setStorageUnavailable(true);
+  }, []);
+
   useEffect(() => {
     purgeExpiredEnvelopes();
-    applyLocale(readLocale());
+    if (!storageIsWritable()) setStorageUnavailable(true);
+    const currentLocale = readLocale();
+    if (isLocaleChoice(window.location.search, currentLocale)) storeLocale(currentLocale);
+    applyLocale(currentLocale);
     const storedTheme = themeFromStoredValue(safeRead(storageKeys.theme));
     const colorScheme = safeMatchMedia("(prefers-color-scheme: light)", window);
     const nextTheme = storedTheme ?? (colorScheme?.matches ? "paper" : "soil");
@@ -78,7 +86,7 @@ export function SiteProvider({ children, initialLocale = "en" }) {
       applyDocumentTheme(systemTheme);
     };
     return subscribeMediaQuery(colorScheme, followSystemTheme);
-  }, [applyLocale]);
+  }, [applyLocale, storeLocale]);
 
   useEffect(() => {
     const synchronizeLocaleFromHistory = () => applyLocale(localeRef.current);
@@ -87,10 +95,11 @@ export function SiteProvider({ children, initialLocale = "en" }) {
     return () => window.removeEventListener("popstate", synchronizeLocaleFromHistory);
   }, [applyLocale]);
 
-  const setLocale = useCallback(
-    (nextLocale) => applyLocale(normalizeLocale(nextLocale)),
-    [applyLocale],
-  );
+  const setLocale = useCallback((nextLocale) => {
+    const chosenLocale = normalizeLocale(nextLocale);
+    storeLocale(chosenLocale);
+    applyLocale(chosenLocale);
+  }, [applyLocale, storeLocale]);
 
   const setTheme = useCallback((nextTheme) => {
     const normalized = nextTheme === "paper" ? "paper" : "soil";

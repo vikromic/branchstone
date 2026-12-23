@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { quietChromeCopy } from "../../content/copy/shell.js";
 import { CONTACT_EMAIL, INSTAGRAM_URL } from "../../content/site.js";
-import { localeHref } from "../../domain/locale.js";
+import { localeChoiceHref, localeHref } from "../../domain/locale.js";
 import { SavedWorksDrawer } from "./SavedWorksDrawer.jsx";
 import { useSite } from "../SiteContext.jsx";
 import { FocusTrap } from "../useModalLayer.js";
@@ -208,7 +208,7 @@ export function SiteShell({ page, children, footer = true }) {
             <div id="prehydrate-index-layer" className="prehydrate-index__layer" role="region" aria-label={indexLabel}>
               <RouteNavigation locale={locale} numbered page={page} t={t} />
               <div className="prehydrate-index__utilities" role="group" aria-label={chrome.utilities}>
-                <a href={localeHref(currentPagePath, alternateLocale)} lang={alternateLocale}>{chrome.languageValue}</a>
+                <a href={localeChoiceHref(currentPagePath, alternateLocale)} lang={alternateLocale}>{chrome.languageValue}</a>
                 <span>{chrome.appearance} / {theme === "soil" ? chrome.soil : chrome.paper}</span>
                 <span>{t.shell.favorites} / {savedCount}</span>
                 <SecondaryLinks chrome={chrome} locale={locale} page={page} t={t} />
@@ -260,7 +260,7 @@ export function SiteShell({ page, children, footer = true }) {
               <p className="site-index__utility-label">{t.shell.archive}</p>
               <div className="site-index__utility-actions">
                 <a
-                  href={localeHref(currentPagePath, alternateLocale)}
+                  href={localeChoiceHref(currentPagePath, alternateLocale)}
                   aria-label={t.shell.language}
                   onClick={(event) => {
                     event.preventDefault();

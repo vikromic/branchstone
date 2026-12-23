@@ -151,7 +151,7 @@ describe("Works page", () => {
 
   it.each([
     ["en", "/gallery.html", "Image temporarily unavailable", "Born Of Burn Available 2025"],
-    ["uk", "/uk/gallery.html", "Зображення тимчасово недоступне", "Народженне з Попілу Доступна 2025"],
+    ["uk", "/uk/gallery.html", "Зображення тимчасово недоступне", "Народжене з Попелу Доступна 2025"],
   ])("keeps a failed %s preview visible, localized, and actionable", (locale, path, unavailableLabel, accessibleName) => {
     window.history.replaceState({}, "", path);
     renderGallery(locale);
@@ -220,6 +220,9 @@ describe("Works page", () => {
 
     fireEvent.click(document.getElementById("artwork-open-july-pines"));
     const dialog = await screen.findByRole("dialog");
+    const { streamPrimary, detailImages } = getCatalog("en").find(({ id }) => id === "july-pines");
+    expect(dialogImage(dialog)).toHaveAttribute("srcset", detailImages[streamPrimary].srcSet);
+    expect(dialogImage(dialog)).toHaveAttribute("width", "3200");
     const localeLink = within(dialog).getByRole("link", { name: /Switch to Ukrainian/ });
     const destination = new URL(localeLink.href);
 
@@ -227,6 +230,7 @@ describe("Works page", () => {
     expect(destination.searchParams.get("collection")).toBe("the-calm-of-the-forest");
     expect(destination.searchParams.get("availability")).toBe("collected");
     expect(destination.searchParams.get("art")).toBe("july-pines");
+    expect(destination.searchParams.get("lang")).toBe("uk");
     expect(localeLink).toHaveTextContent("УКР");
   });
 
@@ -322,6 +326,50 @@ describe("Works page", () => {
     expect(previousImage).toHaveFocus();
     expect(dialog.querySelector(".artwork-surface")).toHaveAttribute("data-image-state", "ready");
     expect(dialog.querySelector(".artwork-surface__recovery")).not.toBeInTheDocument();
+  });
+
+  it("keeps the lighter image through a zoom until the full master has arrived", async () => {
+    const masters = [];
+    vi.stubGlobal("Image", class { constructor() { masters.push(this); } });
+    vi.stubGlobal("ResizeObserver", class {
+      constructor(callback) { this.callback = callback; }
+      observe() { this.callback([{ contentRect: { width: 350, height: 500 } }]); }
+      disconnect() {}
+    });
+    window.history.replaceState({}, "", "/gallery.html?art=july-pines");
+    const { streamPrimary, detailImages } = getCatalog("en").find(({ id }) => id === "july-pines");
+    renderGallery();
+    const dialog = await screen.findByRole("dialog");
+    const { srcSet } = detailImages[streamPrimary];
+    fireEvent.load(dialogImage(dialog));
+    const requested = () => masters.filter(({ src }) => src?.includes(streamPrimary));
+
+    const zoomButton = await within(dialog).findByRole("button", { name: "Zoom to full resolution" });
+    expect(requested()).toHaveLength(0);
+    fireEvent.click(zoomButton);
+    expect(within(dialog).getByText("Loading full detail…")).toBeInTheDocument();
+    expect(dialogImage(dialog)).toHaveAttribute("srcset", srcSet);
+
+    act(() => requested()[0].onerror());
+    expect(within(dialog).getByRole("status")).toHaveTextContent("The full-resolution image did not load.");
+    expect(dialog.querySelector(".artwork-surface")).toHaveAttribute("data-image-state", "ready");
+    expect(dialogImage(dialog)).toHaveAttribute("srcset", srcSet);
+
+    const retry = within(dialog).getByRole("button", { name: "Try again" });
+    retry.focus();
+    fireEvent.click(retry);
+    expect(within(dialog).getByRole("button", { name: "Previous image" })).toHaveFocus();
+    const retried = requested().at(-1);
+    expect(retried.src).toContain("branchstone-retry=1-");
+    await act(async () => retried.onload());
+    expect(dialogImage(dialog)).not.toHaveAttribute("srcset");
+    expect(dialogImage(dialog)).toHaveAttribute("src", retried.src);
+    expect(within(dialog).queryByText("Loading full detail…")).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("status")).toHaveTextContent("Image ready");
+
+    const requestCount = masters.length;
+    fireEvent.click(within(dialog).getByRole("button", { name: "Next work" }));
+    expect(masters).toHaveLength(requestCount);
   });
 
   it("cancels a stale recovery timer across carousel and work steps", () => {

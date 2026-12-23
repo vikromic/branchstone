@@ -34,7 +34,8 @@ export function runBranchstonePrehydrate(pageId, runtime = globalThis) {
           const languages = runtime.navigator?.languages?.length
             ? runtime.navigator.languages
             : [runtime.navigator?.language];
-          if (languages.some((language) => /^uk(?:-|$)/i.test(language || ""))) locale = "uk";
+          const preferred = languages.find((language) => /^(?:uk|en)(?:-|$)/i.test(language || ""));
+          if (/^uk/i.test(preferred || "")) locale = "uk";
         } catch {
           // English is the fail-closed locale when browser language is unreadable.
         }
@@ -46,7 +47,8 @@ export function runBranchstonePrehydrate(pageId, runtime = globalThis) {
 
     url.pathname = locale === "uk" ? "/uk/gallery.html" : "/gallery.html";
     url.searchParams.delete("artwork");
-    url.searchParams.delete("lang");
+    // The Gallery page stores an explicit choice, so a matching one travels along.
+    if (requestedLocale !== locale) url.searchParams.delete("lang");
     url.searchParams.set("art", artworkId);
     const target = `${url.pathname}${url.search}${url.hash}`;
 

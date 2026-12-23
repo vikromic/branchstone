@@ -63,3 +63,10 @@ Dated product-level outcomes. Git history holds the detail; this file does not r
 - Gallery filters keep their labels visible on hover and keyboard focus. All three availability counts fit a 320 px screen in English and Ukrainian.
 - Home and Gallery previews keep the full artwork in view on hover. Long artwork records scroll from the title, and the Practice portrait follows its responsive proportions.
 - The menu fills the screen before JavaScript loads. Contact keeps visible errors and accessibility information in sync when visitors copy a message, edit a field or remove an artwork.
+
+## 2026-12-22 — Whole artworks, lighter details, stable language
+
+- The artwork detail shows the full composition at every screen size. On desktop and landscape phones it had cropped most works. Zoom now holds on 320 px screens, where it used to cancel itself. On iPhone it now shows the master's own detail; Safari used to stretch the fitted picture.
+- Detail images over 300 KB load as lighter derivatives in place of masters of up to 2.1 MB: no opening image exceeds 638 KB on a phone or a 1440 px Retina screen. Zoom still switches to the full master, and a slow or failed master is reported while the lighter image stays in view. Previews and derivatives keep the master's colour profile, so Display P3 works no longer look dull in the grid.
+- Only a visitor's own choice is stored as the language preference. Opening a shared link no longer changes it, the language link in the artwork detail holds, and Ukrainian as a spare browser language no longer overrides English.
+- Corrected spelling, agreement, and mistranslated materials in the Ukrainian records and interface, and unified English spelling.

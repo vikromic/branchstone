@@ -303,7 +303,7 @@ export function GalleryPage() {
           <p className="lede">{pageCopy.introduction}</p>
           <dl className="facts" aria-label={pageCopy.statusLabel}>
             <div><dt>{pageCopy.allWorks}</dt><dd>{catalogStats.total}</dd></div>
-            <div><dt>{t.common.available}</dt><dd>{catalogStats.available}</dd></div>
+            <div><dt>{pageCopy.availableWorks}</dt><dd>{catalogStats.available}</dd></div>
             <div><dt>{t.common.collected}</dt><dd>{catalogStats.collected}</dd></div>
           </dl>
         </div>
@@ -315,7 +315,7 @@ export function GalleryPage() {
           <div className="segmented" role="group" aria-label={pageCopy.availabilityFilter}>
             {[
               ["all", t.common.all, collectionWorks.length],
-              ["available", t.common.available, availabilityStats.available],
+              ["available", pageCopy.availableWorks, availabilityStats.available],
               ["collected", t.common.collected, availabilityStats.collected],
             ].map(([id, label, count]) => (
               <button

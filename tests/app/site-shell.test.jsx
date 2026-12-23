@@ -177,7 +177,7 @@ describe("shared site shell", () => {
     fireEvent.click(within(indexDialog).getByRole("button", { name: "Saved works: 1" }));
 
     expect(await screen.findByRole("button", { name: "Remove from saved works: July Pines" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Back to index" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Back to menu" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Close: July Pines" })).not.toBeInTheDocument();
   });
 
@@ -243,6 +243,31 @@ describe("shared site shell", () => {
     expect(screen.getByRole("dialog", { name: "Menu" })).toBeInTheDocument();
     expect(cancelAnimationFrame).toHaveBeenCalledOnce();
     expect(frames.size).toBe(0);
+  });
+
+  it.each([
+    ["opening a Ukrainian link", "/uk/about.html", null, null, "uk", "/uk/about.html"],
+    ["opening a Ukrainian link after choosing English", "/uk/about.html", "en", "en", "uk", "/uk/about.html"],
+    ["following a Ukrainian language link", "/uk/about.html?lang=uk", "en", "uk", "uk", "/uk/about.html"],
+    ["following an English language link", "/about.html?lang=en", "uk", "en", "en", "/about.html"],
+    ["a stale language query on a Ukrainian path", "/uk/about.html?lang=en", null, null, "uk", "/uk/about.html"],
+  ])("stores only a chosen language: %s", async (_label, path, before, after, locale, finalPath) => {
+    document.body.dataset.page = "about";
+    if (before) window.localStorage.setItem(storageKeys.language, before);
+    window.history.replaceState({}, "", path);
+    renderShell("about");
+
+    await waitFor(() => expect(screen.getByTestId("locale-probe")).toHaveTextContent(locale));
+    fireEvent(window, new PopStateEvent("popstate", { state: {} }));
+    expect(window.localStorage.getItem(storageKeys.language)).toBe(after);
+    expect(`${window.location.pathname}${window.location.search}`).toBe(finalPath);
+  });
+
+  it("tells the visitor on arrival when the browser blocks storage", async () => {
+    vi.spyOn(window.localStorage, "setItem").mockImplementation(() => { throw new Error("blocked"); });
+    renderShell("about");
+
+    expect(await screen.findByText(/This browser blocked local storage/)).toBeInTheDocument();
   });
 
   it.each(["visible Close", "browser Back"])(

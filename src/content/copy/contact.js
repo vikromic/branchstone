@@ -3,7 +3,7 @@ export const contactCopy = {
     eyebrow: "Contact",
     title: "Begin with a note.",
     introduction:
-      "Gallery, curatorial, jury, press, collection, artwork, and commission enquiries are welcome. Your words remain in this form until you choose how to carry them into your own email app.",
+      "Gallery, curatorial, jury, press, collection, artwork, and commission inquiries are welcome. Your words remain in this form until you choose how to carry them into your own email app.",
     sheetTitle: "Write to the studio",
     sheetIntroduction:
       "This form does not send or store your message. It prepares a complete email addressed directly to Viktoria.",
@@ -114,7 +114,7 @@ export const contactCopy = {
     worksRemaining: "Робіт у цьому запиті: {count}.",
     noScript: "JavaScript потрібен, щоб підготувати адресований лист без показу його вмісту в URL сторінки. Ви все одно можете написати студії напряму.",
     bootFallback: "Лист ще готується. Ви можете написати студії напряму:",
-    pendingMessage: "Мене цікавлять ці збережені роботи, і я хотів би дізнатися про них більше.",
+    pendingMessage: "Мене цікавлять ці збережені роботи, і я хочу дізнатися про них більше.",
     artworkSubject: "Запит про роботу",
     desk: "Прямі канали",
     copyAddress: "Скопіювати адресу",

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -13,7 +13,7 @@ import { useModalLayer } from "../../app/useModalLayer.js";
 import { artworkCopy } from "../../content/copy/artwork.js";
 import { storyParagraphs } from "../../domain/catalog.js";
 import { artworkContactHref } from "../../domain/inquiry.js";
-import { localeHref } from "../../domain/locale.js";
+import { localeChoiceHref } from "../../domain/locale.js";
 import { useArtworkZoom } from "./useArtworkZoom.js";
 import "./artwork-dialog.css";
 
@@ -54,7 +54,112 @@ function artworkLocaleHref(
   url.searchParams.delete("artwork");
   url.searchParams.set("art", artworkId);
   url.hash = "";
-  return localeHref(`${url.pathname}${url.search}`, locale);
+  return localeChoiceHref(`${url.pathname}${url.search}`, locale);
+}
+
+// The rendered width of an image contained in the stage of `artwork-dialog.css`,
+// so the browser never fetches more pixels than the fitted view can show.
+function detailImageSizes({ width, height }) {
+  const ratio = (width / height).toFixed(4);
+  return `(min-width: 960px) min(60vw, calc((100vh - 9.5rem) * ${ratio})), `
+    + `min(calc(100vw - 2.5rem), calc((min(68vh, 44rem) - 3.75rem) * ${ratio}))`;
+}
+
+// Loads the full master behind a derivative once the visitor zooms. The
+// derivative stays on screen until the master is decoded, and if it never is.
+const noMasterRequest = Object.freeze({ key: null, state: "pending", url: null });
+
+function useMasterImage(source, wanted) {
+  const [attempt, setAttempt] = useState(0);
+  const requestKey = wanted ? `${source}:${attempt}` : null;
+  const [settled, setSettled] = useState(noMasterRequest);
+
+  useEffect(() => {
+    if (wanted) return;
+    setAttempt(0);
+    setSettled(noMasterRequest);
+  }, [wanted]);
+
+  useEffect(() => {
+    if (!requestKey) return undefined;
+    const url = attempt > 0 ? retryImageSource(source, attempt) : source;
+    const master = new Image();
+    let active = true;
+    const settle = (state) => {
+      if (active) setSettled({ key: requestKey, state, url });
+    };
+    const stallId = globalThis.setTimeout(() => settle("stalled"), imageRecoveryDelayMs);
+    master.onload = async () => {
+      globalThis.clearTimeout(stallId);
+      await master.decode?.().catch(() => {});
+      settle("ready");
+    };
+    master.onerror = () => {
+      globalThis.clearTimeout(stallId);
+      settle("error");
+    };
+    master.src = url;
+    return () => {
+      active = false;
+      globalThis.clearTimeout(stallId);
+      master.src = "";
+    };
+  }, [attempt, requestKey, source]);
+
+  const current = settled.key === requestKey ? settled : noMasterRequest;
+  return {
+    state: requestKey ? current.state : "idle",
+    url: requestKey && current.state === "ready" ? current.url : null,
+    retry: () => setAttempt((value) => value + 1),
+  };
+}
+
+// Speaks the master's progress, but stays silent when it arrives quickly.
+function useMasterAnnouncement(state, copy) {
+  const [announcement, setAnnouncement] = useState("");
+  const spokenRef = useRef(false);
+
+  useEffect(() => {
+    const speak = (message) => {
+      spokenRef.current = true;
+      setAnnouncement(message);
+    };
+    if (state === "stalled") speak(copy.imageLongWait);
+    else if (state === "error") speak(copy.masterUnavailable);
+    else {
+      setAnnouncement(state === "ready" && spokenRef.current ? copy.imageReady : "");
+      if (state !== "pending") spokenRef.current = false;
+    }
+    if (state !== "pending") return undefined;
+    const pendingId = globalThis.setTimeout(() => speak(copy.masterPending), pendingImageAnnouncementDelayMs);
+    return () => globalThis.clearTimeout(pendingId);
+  }, [copy, state]);
+
+  return announcement;
+}
+
+// A recovery button leaves together with its message. If it holds focus, the
+// carousel controls take over instead of the dialog falling back to Close.
+function stableControlFor(recoveryButton) {
+  const dialog = recoveryButton.closest(".artwork-dialog");
+  return dialog?.querySelector(".artwork-dialog__carousel-controls button")
+    ?? dialog?.querySelector("[data-modal-close]");
+}
+
+function MasterRecovery({ message, retryLabel, onRetry }) {
+  const buttonRef = useRef(null);
+  useLayoutEffect(() => {
+    const button = buttonRef.current;
+    return () => {
+      if (button.ownerDocument.activeElement === button) stableControlFor(button)?.focus({ preventScroll: true });
+    };
+  }, []);
+  return (
+    <div className="artwork-surface__recovery">
+      <p>{message}</p>
+      <button ref={buttonRef} className="button" type="button" onClick={onRetry}>{retryLabel}</button>
+    </div>
+  );
 }
 
 // One artwork image with an honest load state: pending, ready, or error. A long
@@ -70,6 +175,7 @@ function ArtworkImage({
   onImageSettled,
   imageStyle,
   zoomState,
+  master,
   children,
 }) {
   const copy = artworkCopy[artwork.locale];
@@ -89,6 +195,10 @@ function ArtworkImage({
     : unavailable
       ? copy.imageUnavailable
       : copy.imageLongWait;
+  const masterMessage = imageState !== "ready"
+    ? null
+    : { stalled: copy.imageLongWait, error: copy.masterUnavailable }[master.state] ?? null;
+  const masterAnnouncement = useMasterAnnouncement(master.state, copy);
   const [imageAnnouncement, setImageAnnouncement] = useState("");
   const announcementSourceRef = useRef(src);
   const pendingAnnouncementPublishedRef = useRef(false);
@@ -165,9 +275,7 @@ function ArtworkImage({
   const restoreFocusAfterRecovery = () => {
     const retryButton = retryButtonRef.current;
     if (!retryButton || retryButton.ownerDocument.activeElement !== retryButton) return;
-    const dialog = retryButton.closest(".artwork-dialog");
-    const stableControl = dialog?.querySelector(".artwork-dialog__carousel-controls button")
-      ?? dialog?.querySelector("[data-modal-close]");
+    const stableControl = stableControlFor(retryButton);
     globalThis.queueMicrotask?.(() => stableControl?.focus?.({ preventScroll: true }));
   };
 
@@ -211,12 +319,13 @@ function ArtworkImage({
       ) : "idle"}
       data-zoom={zoomState?.zoomed ? "zoomed" : zoomState?.zoomable ? "ready" : "off"}
       data-zoom-motion={zoomState?.motion}
+      data-master-state={master.state}
     >
       <img
         key={imageKey}
         ref={imageRef}
-        src={activeRecovery.requestSource}
-        srcSet={activeRecovery.attempt > 0 ? undefined : srcSet}
+        src={master.url ?? activeRecovery.requestSource}
+        srcSet={master.url || activeRecovery.attempt > 0 ? undefined : srcSet}
         sizes={sizes}
         width={width}
         height={height}
@@ -251,9 +360,13 @@ function ArtworkImage({
             {copy.imageRetry}
           </button>
         </div>
+      ) : masterMessage ? (
+        <MasterRecovery message={masterMessage} retryLabel={copy.imageRetry} onRetry={master.retry} />
+      ) : master.state === "pending" ? (
+        <p className="artwork-surface__master-pending">{copy.masterPending}</p>
       ) : null}
       <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">
-        {imageAnnouncement}
+        {imageState === "ready" && master.state !== "idle" ? masterAnnouncement : imageAnnouncement}
       </span>
       {children}
     </div>
@@ -341,17 +454,16 @@ export function ArtworkModal({
   const currentImage = displayImages[currentImageIndex];
   const currentImageKey = `${artwork.id}:${currentImageIndex}:${currentImage}`;
   const canStepWorks = workCount > 1 && Boolean(onStepWork);
-  const isPrimaryImage = currentImage === artwork.streamPrimary;
+  const currentDetail = artwork.detailImages[currentImage];
   const imageReady = settledImageKey === currentImageKey && naturalSize.key === currentImageKey;
   const zoom = useArtworkZoom({
     targetRef: gestureSurfaceRef,
     natural: !imageReady
       ? { width: 0, height: 0 }
-      : isPrimaryImage
-        ? { width: artwork.streamPrimaryWidth, height: artwork.streamPrimaryHeight }
-        : naturalSize,
+      : currentDetail ?? naturalSize,
     resetKey: currentImageKey,
   });
+  const master = useMasterImage(currentImage, zoom.fullResolution && Boolean(currentDetail?.srcSet));
 
   useEffect(() => {
     setImageSelection((current) => (
@@ -380,13 +492,21 @@ export function ArtworkModal({
   // Warm the next carousel image only after the current one has arrived.
   useEffect(() => {
     if (imageCount < 2 || settledImageKey !== currentImageKey || typeof Image !== "function") return undefined;
+    if (globalThis.navigator?.connection?.saveData) return undefined;
+    const nextImage = displayImages[(currentImageIndex + 1) % imageCount];
+    const nextDetail = artwork.detailImages[nextImage];
     const next = new Image();
     next.fetchPriority = "low";
-    next.src = displayImages[(currentImageIndex + 1) % imageCount];
+    if (nextDetail?.srcSet) {
+      next.sizes = detailImageSizes(nextDetail);
+      next.srcset = nextDetail.srcSet;
+    }
+    next.src = nextImage;
     return () => {
+      next.removeAttribute?.("srcset");
       next.src = "";
     };
-  }, [currentImageIndex, currentImageKey, displayImages, imageCount, settledImageKey]);
+  }, [artwork.detailImages, currentImageIndex, currentImageKey, displayImages, imageCount, settledImageKey]);
 
   const stepImage = useCallback((direction) => {
     if (imageCount < 2) return;
@@ -498,10 +618,10 @@ export function ArtworkModal({
           <ArtworkImage
             artwork={{ ...artwork, locale }}
             src={currentImage}
-            srcSet={currentImage === artwork.streamPrimary && !zoom.fullResolution ? artwork.streamSrcSet : undefined}
-            sizes="(min-width: 960px) 60vw, calc(100vw - 2.5rem)"
-            width={currentImage === artwork.streamPrimary ? artwork.streamPrimaryWidth : undefined}
-            height={currentImage === artwork.streamPrimary ? artwork.streamPrimaryHeight : undefined}
+            srcSet={currentDetail?.srcSet}
+            sizes={currentDetail?.srcSet ? detailImageSizes(currentDetail) : undefined}
+            width={currentDetail?.width}
+            height={currentDetail?.height}
             alt={`${artwork.name}, ${currentImageIndex + 1} / ${imageCount}`}
             onImageSettled={(state) => {
               if (state !== "ready") return;
@@ -515,6 +635,7 @@ export function ArtworkModal({
             }}
             imageStyle={zoom.imageStyle}
             zoomState={zoom}
+            master={master}
           >
             <div
               ref={gestureSurfaceRef}
